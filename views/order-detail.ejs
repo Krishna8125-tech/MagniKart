@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Order Details | MagniCart</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <% 
+        const safeOrder = typeof order === "object" && order !== null ? order : null;
+        const safeCartCount = Number(typeof cartCount !== "undefined" ? cartCount : 0);
+        const safeWishlistCount = Number(typeof wishlistCount !== "undefined" ? wishlistCount : 0);
+        const safeGreetingName = typeof greetingName === "string" ? greetingName.trim() : "";
+        const currency = function (value) {
+            return Number(value || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+        };
+        const statusFlow = ['placed', 'processing', 'shipped', 'delivered'];
+        const currentStatusIndex = safeOrder ? statusFlow.indexOf(safeOrder.status) : -1;
+    %>
+
+    <header class="shop-topbar">
+        <div class="shop-topbar-inner">
+            <div>
+                <p class="topbar-kicker">MagniCart</p>
+                <h2>Order Details</h2>
+            </div>
+            <div class="topbar-right">
+                <% if (safeGreetingName) { %>
+                    <span class="user-greeting">Hello <%= safeGreetingName %></span>
+                <% } %>
+                <a class="wishlist-link" href="/shop/wishlist">Wishlist (<%= safeWishlistCount %>)</a>
+                <a class="wishlist-link" href="/shop/cart">Cart (<%= safeCartCount %>)</a>
+                <a class="wishlist-link" href="/shop/profile">Profile</a>
+                <a class="wishlist-link" href="/logout">Logout</a>
+                <a class="wishlist-link" href="/shop/orders">Back to Orders</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="shop-layout">
+        <% if (!safeOrder) { %>
+            <div class="empty-products">Order not found.</div>
+        <% } else { %>
+            <section class="shop-hero">
+                <div>
+                    <p class="hero-kicker">Order <%= safeOrder.orderNumber %></p>
+                    <h1>Status: <span class="order-status status-<%= safeOrder.status %>"><%= safeOrder.status %></span></h1>
+                    <p class="hero-subtitle">Placed on <%= new Date(safeOrder.createdAt).toLocaleString('en-IN') %></p>
+                </div>
+                <div class="order-total-box">
+                    <p>Total Paid</p>
+                    <h3><%= currency(safeOrder.totalAmount) %></h3>
+                    <p>Payment: <%= safeOrder.paymentMethod %> (<%= safeOrder.paymentStatus %>)</p>
+                </div>
+            </section>
+
+            <% if (safeOrder.status !== 'cancelled') { %>
+                <section class="status-track">
+                    <% statusFlow.forEach(function(step, index) { %>
+                        <div class="status-step <%= index <= currentStatusIndex ? 'done' : '' %>">
+                            <span><%= step %></span>
+                        </div>
+                    <% }) %>
+                </section>
+            <% } %>
+
+            <section class="order-detail-grid">
+                <article class="panel">
+                    <p class="panel-kicker">Delivery Address</p>
+                    <h2><%= safeOrder.shippingAddress.fullName %></h2>
+                    <p class="summary-line"><%= safeOrder.shippingAddress.phone %></p>
+                    <p class="summary-line"><%= safeOrder.shippingAddress.line1 %></p>
+                    <% if (safeOrder.shippingAddress.line2) { %>
+                        <p class="summary-line"><%= safeOrder.shippingAddress.line2 %></p>
+                    <% } %>
+                    <p class="summary-line">
+                        <%= safeOrder.shippingAddress.city %>, <%= safeOrder.shippingAddress.state %> - <%= safeOrder.shippingAddress.pincode %>
+                    </p>
+                    <p class="summary-line"><%= safeOrder.shippingAddress.country %></p>
+                </article>
+
+                <article class="panel">
+                    <p class="panel-kicker">Bill Summary</p>
+                    <h2>Amount</h2>
+                    <p class="summary-line">Subtotal: <strong><%= currency(safeOrder.subtotal) %></strong></p>
+                    <p class="summary-line">Shipping: <strong><%= currency(safeOrder.shippingFee) %></strong></p>
+                    <p class="summary-line summary-total">Total: <strong><%= currency(safeOrder.totalAmount) %></strong></p>
+                    <% if (safeOrder.status === 'placed' || safeOrder.status === 'processing') { %>
+                        <form class="inline-form" action="/shop/orders/<%= safeOrder._id %>/cancel" method="POST">
+                            <button type="submit" class="danger-button">Cancel This Order</button>
+                        </form>
+                    <% } %>
+                </article>
+            </section>
+
+            <section class="order-items-block">
+                <h3>Items in this order</h3>
+                <div class="cart-items">
+                    <% (safeOrder.items || []).forEach(function(item) { %>
+                        <article class="cart-item-card">
+                            <div class="cart-item-media">
+                                <img src="<%= item.image || 'https://via.placeholder.com/640x400?text=No+Image' %>" alt="<%= item.name %>">
+                            </div>
+                            <div class="cart-item-body">
+                                <h3><%= item.name %></h3>
+                                <p class="cart-stock-info">Qty: <%= item.quantity %></p>
+                                <p class="cart-price"><%= currency(item.unitPrice) %> each</p>
+                            </div>
+                            <div class="cart-line-total">
+                                <p>Line Total</p>
+                                <h4><%= currency(item.lineTotal) %></h4>
+                            </div>
+                        </article>
+                    <% }) %>
+                </div>
+            </section>
+        <% } %>
+    </main>
+</body>
+</html>

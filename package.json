@@ -1,0 +1,27 @@
+{
+    "name": "magnicart",
+    "version": "1.0.0",
+    "description": "",
+    "main": "signup.js",
+    "scripts": {
+        "test": "echo \"Error: no test specified\" && exit 1",
+        "seed": "node seed.js",
+        "add:products": "node add-products.js",
+        "sync:products": "node sync-products.js --target=500",
+        "repair:beauty-images": "node repair-beauty-images.js",
+        "check:db": "node check-db.js"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "type": "commonjs",
+    "dependencies": {
+        "axios": "^1.13.5",
+        "bcryptjs": "^3.0.3",
+        "ejs": "^4.0.1",
+        "express": "^5.2.1",
+        "express-session": "^1.19.0",
+        "mongoose": "^9.2.1",
+        "node-fetch": "^3.3.2"
+    }
+}

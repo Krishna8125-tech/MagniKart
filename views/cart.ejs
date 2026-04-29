@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cart | MagniCart</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <% 
+        const safeItems = Array.isArray(typeof items !== "undefined" ? items : null) ? items : [];
+        const safeSubtotal = Number(typeof subtotal !== "undefined" ? subtotal : 0);
+        const safeTotalItems = Number(typeof totalItems !== "undefined" ? totalItems : 0);
+        const safeWishlistCount = Number(typeof wishlistCount !== "undefined" ? wishlistCount : 0);
+        const safeOrderCount = Number(typeof orderCount !== "undefined" ? orderCount : 0);
+        const safeCheckoutName = typeof checkoutName === "string" ? checkoutName : "";
+        const safeCheckoutPhone = typeof checkoutPhone === "string" ? checkoutPhone : "";
+        const safeCheckoutLine1 = typeof checkoutLine1 === "string" ? checkoutLine1 : "";
+        const safeCheckoutLine2 = typeof checkoutLine2 === "string" ? checkoutLine2 : "";
+        const safeCheckoutCity = typeof checkoutCity === "string" ? checkoutCity : "";
+        const safeCheckoutState = typeof checkoutState === "string" ? checkoutState : "";
+        const safeCheckoutPincode = typeof checkoutPincode === "string" ? checkoutPincode : "";
+        const safeCheckoutCountry = typeof checkoutCountry === "string" ? checkoutCountry : "India";
+        const safeGreetingName = typeof greetingName === "string" ? greetingName.trim() : "";
+        const shippingFee = safeItems.length ? (safeSubtotal >= 1000 ? 0 : 49) : 0;
+        const grandTotal = safeSubtotal + shippingFee;
+    %>
+
+    <header class="shop-topbar">
+        <div class="shop-topbar-inner">
+            <div>
+                <p class="topbar-kicker">MagniCart</p>
+                <h2>Your Cart</h2>
+            </div>
+            <div class="topbar-right">
+                <% if (safeGreetingName) { %>
+                    <span class="user-greeting">Hello <%= safeGreetingName %></span>
+                <% } %>
+                <a class="wishlist-link" href="/shop/wishlist">Wishlist (<%= safeWishlistCount %>)</a>
+                <a class="wishlist-link" href="/shop/orders">Orders (<%= safeOrderCount %>)</a>
+                <a class="wishlist-link" href="/shop/profile">Profile</a>
+                <a class="wishlist-link" href="/logout">Logout</a>
+                <a class="wishlist-link" href="/shop">Back to Store</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="shop-layout cart-layout">
+        <section class="cart-main">
+            <section class="shop-hero">
+                <div>
+                    <p class="hero-kicker">Checkout Prep</p>
+                    <h1>Review your cart</h1>
+                    <p class="hero-subtitle">Update quantities, fill delivery details, and place your order.</p>
+                </div>
+            </section>
+
+            <section class="cart-items">
+                <% if (!safeItems.length) { %>
+                    <div class="empty-products">Your cart is empty.</div>
+                <% } %>
+
+                <% safeItems.forEach(function(entry) { %>
+                    <% const product = entry.product; %>
+                    <article class="cart-item-card">
+                        <div class="cart-item-media">
+                            <img src="<%= product.image || 'https://via.placeholder.com/640x400?text=No+Image' %>" alt="<%= product.name %>">
+                        </div>
+
+                        <div class="cart-item-body">
+                            <p class="product-category"><%= product.category || 'General' %></p>
+                            <h3><%= product.name %></h3>
+                            <p class="cart-price">
+                                <%= Number(product.price || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }) %>
+                            </p>
+                            <p class="cart-stock-info">Available: <%= product.stock || 0 %></p>
+
+                            <div class="cart-controls">
+                                <form class="cart-qty-form" action="/shop/cart/update" method="POST">
+                                    <input type="hidden" name="productId" value="<%= product._id %>">
+                                    <label for="qty-<%= product._id %>">Qty</label>
+                                    <input
+                                        id="qty-<%= product._id %>"
+                                        name="quantity"
+                                        type="number"
+                                        min="1"
+                                        max="<%= product.stock || 1 %>"
+                                        value="<%= entry.quantity %>"
+                                        required
+                                    >
+                                    <button type="submit">Update</button>
+                                </form>
+
+                                <form class="cart-remove-form" action="/shop/cart/remove" method="POST">
+                                    <input type="hidden" name="productId" value="<%= product._id %>">
+                                    <button type="submit" class="danger-button">Remove</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="cart-line-total">
+                            <p>Line Total</p>
+                            <h4>
+                                <%= Number(entry.lineTotal || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }) %>
+                            </h4>
+                        </div>
+                    </article>
+                <% }) %>
+            </section>
+        </section>
+
+        <aside class="cart-summary">
+            <article class="panel">
+                <p class="panel-kicker">Order Summary</p>
+                <h2>Checkout</h2>
+                <p class="summary-line">Items: <strong><%= safeTotalItems %></strong></p>
+                <p class="summary-line">
+                    Subtotal: <strong><%= safeSubtotal.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }) %></strong>
+                </p>
+                <p class="summary-line">
+                    Shipping: <strong><%= shippingFee.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }) %></strong>
+                </p>
+                <p class="summary-line summary-total">
+                    Total: <strong><%= grandTotal.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }) %></strong>
+                </p>
+
+                <form class="checkout-form" action="/shop/orders/place" method="POST">
+                    <div class="form-row">
+                        <label for="fullName">Full Name</label>
+                        <input id="fullName" name="fullName" type="text" value="<%= safeCheckoutName %>" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="phone">Phone</label>
+                        <input id="phone" name="phone" type="text" value="<%= safeCheckoutPhone %>" placeholder="10-digit mobile" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="line1">Address Line 1</label>
+                        <input id="line1" name="line1" type="text" value="<%= safeCheckoutLine1 %>" placeholder="House no, street" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="line2">Address Line 2</label>
+                        <input id="line2" name="line2" type="text" value="<%= safeCheckoutLine2 %>" placeholder="Apartment, landmark (optional)">
+                    </div>
+                    <div class="checkout-grid">
+                        <div class="form-row">
+                            <label for="city">City</label>
+                            <input id="city" name="city" type="text" value="<%= safeCheckoutCity %>" required>
+                        </div>
+                        <div class="form-row">
+                            <label for="state">State</label>
+                            <input id="state" name="state" type="text" value="<%= safeCheckoutState %>" required>
+                        </div>
+                    </div>
+                    <div class="checkout-grid">
+                        <div class="form-row">
+                            <label for="pincode">Pincode</label>
+                            <input id="pincode" name="pincode" type="text" value="<%= safeCheckoutPincode %>" required>
+                        </div>
+                        <div class="form-row">
+                            <label for="country">Country</label>
+                            <input id="country" name="country" type="text" value="<%= safeCheckoutCountry %>" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                            <label for="paymentMethod">Payment</label>
+                            <select id="paymentMethod" name="paymentMethod" required>
+                                <option value="COD">Cash on Delivery</option>
+                                <option value="UPI">UPI</option>
+                                <option value="CARD">Card</option>
+                            </select>
+                    </div>
+
+                    <button type="submit" <%= safeItems.length ? '' : 'disabled' %>>Place Order</button>
+                </form>
+            </article>
+        </aside>
+    </main>
+</body>
+</html>

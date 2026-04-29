@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Profile | MagniCart</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%
+        const safeProfile = typeof profile === "object" && profile !== null ? profile : {};
+        const safeCartCount = Number(typeof cartCount !== "undefined" ? cartCount : 0);
+        const safeWishlistCount = Number(typeof wishlistCount !== "undefined" ? wishlistCount : 0);
+        const safeOrderCount = Number(typeof orderCount !== "undefined" ? orderCount : 0);
+        const safeAddress = typeof safeProfile.address === "object" && safeProfile.address !== null ? safeProfile.address : {};
+        const updatedBanner = Boolean(typeof updated !== "undefined" ? updated : false);
+        const safeGreetingName = typeof greetingName === "string" ? greetingName.trim() : "";
+    %>
+
+    <header class="shop-topbar">
+        <div class="shop-topbar-inner">
+            <div>
+                <p class="topbar-kicker">MagniCart</p>
+                <h2>Your Profile</h2>
+            </div>
+            <div class="topbar-right">
+                <% if (safeGreetingName) { %>
+                    <span class="user-greeting">Hello <%= safeGreetingName %></span>
+                <% } %>
+                <a class="wishlist-link" href="/shop/wishlist">Wishlist (<%= safeWishlistCount %>)</a>
+                <a class="wishlist-link" href="/shop/cart">Cart (<%= safeCartCount %>)</a>
+                <a class="wishlist-link" href="/shop/orders">Orders (<%= safeOrderCount %>)</a>
+                <a class="wishlist-link" href="/logout">Logout</a>
+                <a class="wishlist-link" href="/shop">Back to Store</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="shop-layout profile-layout">
+        <section class="panel profile-panel">
+            <p class="panel-kicker">Account Details</p>
+            <h2>Update your profile</h2>
+            <p class="section-subtitle">Keep your name, contact, and address up to date for faster checkout.</p>
+
+            <% if (updatedBanner) { %>
+                <p class="profile-success">Profile updated successfully.</p>
+            <% } %>
+
+            <form class="card-form" action="/shop/profile/update" method="POST">
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="username">Username</label>
+                        <input
+                            id="username"
+                            name="username"
+                            type="text"
+                            value="<%= safeProfile.username || '' %>"
+                            required
+                        >
+                    </div>
+                    <div class="form-row">
+                        <label for="fullName">Full Name</label>
+                        <input
+                            id="fullName"
+                            name="fullName"
+                            type="text"
+                            value="<%= safeProfile.fullName || '' %>"
+                            placeholder="Your full name"
+                        >
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="email">Email</label>
+                        <input
+                            id="email"
+                            name="email"
+                            type="email"
+                            value="<%= safeProfile.email || '' %>"
+                            required
+                        >
+                    </div>
+                    <div class="form-row">
+                        <label for="phone">Phone</label>
+                        <input
+                            id="phone"
+                            name="phone"
+                            type="text"
+                            value="<%= safeProfile.phone || '' %>"
+                            placeholder="10-digit mobile"
+                        >
+                    </div>
+                </div>
+
+                <h3 class="section-title">Address</h3>
+                <div class="form-row">
+                    <label for="line1">Address Line 1</label>
+                    <input
+                        id="line1"
+                        name="line1"
+                        type="text"
+                        value="<%= safeAddress.line1 || '' %>"
+                        placeholder="House no, street"
+                    >
+                </div>
+                <div class="form-row">
+                    <label for="line2">Address Line 2</label>
+                    <input
+                        id="line2"
+                        name="line2"
+                        type="text"
+                        value="<%= safeAddress.line2 || '' %>"
+                        placeholder="Apartment, landmark (optional)"
+                    >
+                </div>
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="city">City</label>
+                        <input id="city" name="city" type="text" value="<%= safeAddress.city || '' %>">
+                    </div>
+                    <div class="form-row">
+                        <label for="state">State</label>
+                        <input id="state" name="state" type="text" value="<%= safeAddress.state || '' %>">
+                    </div>
+                    <div class="form-row">
+                        <label for="pincode">Pincode</label>
+                        <input id="pincode" name="pincode" type="text" value="<%= safeAddress.pincode || '' %>">
+                    </div>
+                    <div class="form-row">
+                        <label for="country">Country</label>
+                        <input
+                            id="country"
+                            name="country"
+                            type="text"
+                            value="<%= safeAddress.country || 'India' %>"
+                        >
+                    </div>
+                </div>
+
+                <button type="submit">Save Profile</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

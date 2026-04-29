@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login | MagniCart</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="login-body">
+    <main class="login-page-shell">
+        <p class="login-bg-word login-bg-word-top">MAGNICART</p>
+        <p class="login-bg-word login-bg-word-bottom">MAGNICART</p>
+
+        <section class="panel auth-card login-card">
+            <p class="panel-kicker">Welcome back</p>
+            <h2>Sign in to MagniCart</h2>
+            <p class="section-subtitle">Access your cart, orders, and wishlist in one place.</p>
+
+            <form class="card-form" action="/login" method="POST">
+                <div class="form-row">
+                    <label for="email">Email</label>
+                    <input id="email" type="email" name="email" placeholder="name@example.com" required>
+                </div>
+                <div class="form-row">
+                    <label for="password">Password</label>
+                    <input id="password" type="password" name="password" placeholder="Enter your password" required>
+                </div>
+                <button type="submit">Login</button>
+            </form>
+
+            <p class="link-row"><a href="/password/forgot">Forgot password?</a></p>
+            <p class="link-row">New here? <a href="/signup">Create an account</a></p>
+        </section>
+    </main>
+</body>
+</html>

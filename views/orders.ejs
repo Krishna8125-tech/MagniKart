@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Orders | MagniCart</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <% 
+        const safeOrders = Array.isArray(typeof orders !== "undefined" ? orders : null) ? orders : [];
+        const safeSummary = typeof summary === "object" && summary !== null ? summary : { total: 0, active: 0, delivered: 0, cancelled: 0 };
+        const safeCartCount = Number(typeof cartCount !== "undefined" ? cartCount : 0);
+        const safeWishlistCount = Number(typeof wishlistCount !== "undefined" ? wishlistCount : 0);
+        const safeGreetingName = typeof greetingName === "string" ? greetingName.trim() : "";
+        const currency = function (value) {
+            return Number(value || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+        };
+    %>
+
+    <header class="shop-topbar">
+        <div class="shop-topbar-inner">
+            <div>
+                <p class="topbar-kicker">MagniCart</p>
+                <h2>Your Orders</h2>
+            </div>
+            <div class="topbar-right">
+                <% if (safeGreetingName) { %>
+                    <span class="user-greeting">Hello <%= safeGreetingName %></span>
+                <% } %>
+                <a class="wishlist-link" href="/shop/wishlist">Wishlist (<%= safeWishlistCount %>)</a>
+                <a class="wishlist-link" href="/shop/cart">Cart (<%= safeCartCount %>)</a>
+                <a class="wishlist-link" href="/shop/profile">Profile</a>
+                <a class="wishlist-link" href="/logout">Logout</a>
+                <a class="wishlist-link" href="/shop">Back to Store</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="shop-layout">
+        <section class="shop-hero">
+            <div>
+                <p class="hero-kicker">Tracking Center</p>
+                <h1>Order history</h1>
+                <p class="hero-subtitle">Track every order from placement to delivery with clear status updates.</p>
+            </div>
+        </section>
+
+        <section class="order-summary-grid">
+            <article class="stat-card">
+                <p>Total Orders</p>
+                <h3><%= safeSummary.total %></h3>
+            </article>
+            <article class="stat-card">
+                <p>Active</p>
+                <h3><%= safeSummary.active %></h3>
+            </article>
+            <article class="stat-card">
+                <p>Delivered</p>
+                <h3><%= safeSummary.delivered %></h3>
+            </article>
+            <article class="stat-card">
+                <p>Cancelled</p>
+                <h3><%= safeSummary.cancelled %></h3>
+            </article>
+        </section>
+
+        <section class="orders-list">
+            <% if (!safeOrders.length) { %>
+                <div class="empty-products">No orders yet. Place your first order from cart.</div>
+            <% } %>
+
+            <% safeOrders.forEach(function(order) { %>
+                <article class="order-card">
+                    <div class="order-card-header">
+                        <div>
+                            <p class="order-number">Order <%= order.orderNumber %></p>
+                            <p class="order-date"><%= new Date(order.createdAt).toLocaleString('en-IN') %></p>
+                        </div>
+                        <span class="order-status status-<%= order.status %>"><%= order.status %></span>
+                    </div>
+
+                    <div class="order-card-body">
+                        <p class="order-items-line">
+                            <strong><%= (order.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0) %></strong> items
+                            in this order
+                        </p>
+                        <p class="order-items-preview">
+                            <%= (order.items || []).slice(0, 2).map(item => item.name).join(', ') %>
+                            <%= (order.items || []).length > 2 ? ' +' + ((order.items || []).length - 2) + ' more' : '' %>
+                        </p>
+                        <p class="order-total">Total: <strong><%= currency(order.totalAmount) %></strong></p>
+                        <p class="order-meta">Payment: <%= order.paymentMethod %> | Payment Status: <%= order.paymentStatus %></p>
+                    </div>
+
+                    <div class="order-card-actions">
+                        <a class="wishlist-link order-action-link" href="/shop/orders/<%= order._id %>">View Details</a>
+                        <% if (order.status === 'placed' || order.status === 'processing') { %>
+                            <form class="inline-form" action="/shop/orders/<%= order._id %>/cancel" method="POST">
+                                <button type="submit" class="danger-button">Cancel Order</button>
+                            </form>
+                        <% } %>
+                    </div>
+                </article>
+            <% }) %>
+        </section>
+    </main>
+</body>
+</html>

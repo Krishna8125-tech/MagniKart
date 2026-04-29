@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Wishlist | MagniCart</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <% const safeCartCount = Number(typeof cartCount !== "undefined" ? cartCount : 0); %>
+    <% const safeOrderCount = Number(typeof orderCount !== "undefined" ? orderCount : 0); %>
+    <% const safeGreetingName = typeof greetingName === "string" ? greetingName.trim() : ""; %>
+
+    <header class="shop-topbar">
+        <div class="shop-topbar-inner">
+            <div>
+                <p class="topbar-kicker">MagniCart</p>
+                <h2>Your Wishlist</h2>
+            </div>
+            <div class="topbar-right">
+                <% if (safeGreetingName) { %>
+                    <span class="user-greeting">Hello <%= safeGreetingName %></span>
+                <% } %>
+                <a class="wishlist-link" href="/shop/cart">Cart (<%= safeCartCount %>)</a>
+                <a class="wishlist-link" href="/shop/orders">Orders (<%= safeOrderCount %>)</a>
+                <a class="wishlist-link" href="/shop/profile">Profile</a>
+                <a class="wishlist-link" href="/logout">Logout</a>
+                <a class="wishlist-link" href="/shop">Back to Store</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="shop-layout">
+        <section class="shop-hero">
+            <div>
+                <p class="hero-kicker">Saved Items</p>
+                <h1>Your wishlist</h1>
+                <p class="hero-subtitle">Review and manage products you have saved.</p>
+            </div>
+        </section>
+
+        <section class="product-grid">
+            <% if (!items || !items.length) { %>
+                <div class="empty-products">Your wishlist is empty.</div>
+            <% } %>
+
+            <% (items || []).forEach(function(product) { %>
+            <article class="product-card">
+                <div class="product-media">
+                    <img src="<%= product.image || 'https://via.placeholder.com/640x400?text=No+Image' %>" alt="<%= product.name %>">
+                    <span class="stock-badge <%= product.stock > 0 ? 'in-stock' : 'out-stock' %>">
+                        <%= product.stock > 0 ? 'In Stock' : 'Out of Stock' %>
+                    </span>
+                </div>
+
+                <div class="product-body">
+                    <p class="product-category"><%= product.category || 'General' %></p>
+                    <h3><%= product.name %></h3>
+                    <p class="product-desc"><%= product.description || 'No description available.' %></p>
+
+                    <div class="product-meta">
+                        <p class="product-price">
+                            <%= Number(product.price || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }) %>
+                        </p>
+                        <p class="product-stock">Qty: <%= product.stock || 0 %></p>
+                    </div>
+
+                    <form class="wishlist-form" action="/shop/wishlist/remove" method="POST">
+                        <input type="hidden" name="productId" value="<%= product._id %>">
+                        <button type="submit" class="danger-button">Remove from Wishlist</button>
+                    </form>
+                </div>
+            </article>
+            <% }) %>
+        </section>
+    </main>
+</body>
+</html>

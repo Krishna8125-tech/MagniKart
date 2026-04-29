@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Storefront | MagniCart</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <% 
+        const safeProds = Array.isArray(typeof prods !== "undefined" ? prods : null) ? prods : [];
+        const totalProducts = safeProds.length;
+        const inStockProducts = safeProds.filter(p => Number(p.stock || 0) > 0).length;
+        const selectedCategory = typeof category !== "undefined" ? category : "";
+        const safeCategories = Array.isArray(typeof categories !== "undefined" ? categories : null) ? categories : [];
+        const safeWishlistIds = Array.isArray(typeof wishlistIds !== "undefined" ? wishlistIds : null) ? wishlistIds : [];
+        const safeCartCount = Number(typeof cartCount !== "undefined" ? cartCount : 0);
+        const safeCartQtyByProduct = typeof cartQtyByProduct === "object" && cartQtyByProduct !== null ? cartQtyByProduct : {};
+        const safeOrderCount = Number(typeof orderCount !== "undefined" ? orderCount : 0);
+        const safeGreetingName = typeof greetingName === "string" ? greetingName.trim() : "";
+    %>
+
+    <header class="shop-topbar">
+        <div class="shop-topbar-inner">
+            <div>
+                <p class="topbar-kicker">MagniCart</p>
+                <h2>Live Storefront</h2>
+            </div>
+            <div class="topbar-right">
+                <% if (safeGreetingName) { %>
+                    <span class="user-greeting">Hello <%= safeGreetingName %></span>
+                <% } %>
+                <a class="wishlist-link" href="/shop/wishlist">Wishlist (<%= safeWishlistIds.length %>)</a>
+                <a class="wishlist-link" href="/shop/cart">Cart (<%= safeCartCount %>)</a>
+                <a class="wishlist-link" href="/shop/orders">Orders (<%= safeOrderCount %>)</a>
+                <a class="wishlist-link" href="/shop/profile">Profile</a>
+                <a class="wishlist-link" href="/logout">Logout</a>
+                <div class="live-chip" id="liveClock">Live</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="shop-layout">
+        <section class="shop-hero">
+            <div>
+                <p class="hero-kicker">Catalog</p>
+                <h1>Welcome to MagniCart</h1>
+                <p class="hero-subtitle">Browse products with clear pricing, stock status, and fast wishlist actions.</p>
+            </div>
+            <form class="shop-filters" id="shopFilters" action="/shop" method="GET">
+                <input
+                    type="text"
+                    id="liveSearch"
+                    name="search"
+                    placeholder="Search product name"
+                    value="<%= typeof search !== 'undefined' ? search : '' %>"
+                >
+                <select id="liveSort" name="sort">
+                    <option value="">Sort by</option>
+                    <option value="priceAsc" <%= sort === 'priceAsc' ? 'selected' : '' %>>Price: Low to High</option>
+                    <option value="priceDesc" <%= sort === 'priceDesc' ? 'selected' : '' %>>Price: High to Low</option>
+                </select>
+                <input type="hidden" id="serverCategory" name="category" value="<%= selectedCategory %>">
+                <button type="submit">Apply Server Filter</button>
+            </form>
+        </section>
+
+        <section class="category-bar" id="categoryBar">
+            <button
+                type="button"
+                class="category-chip <%= !selectedCategory ? 'active' : '' %>"
+                data-category=""
+            >
+                All
+            </button>
+            <% safeCategories.forEach(function(cat) { %>
+                <button
+                    type="button"
+                    class="category-chip <%= selectedCategory === cat ? 'active' : '' %>"
+                    data-category="<%= cat %>"
+                >
+                    <%= cat %>
+                </button>
+            <% }) %>
+        </section>
+
+        <section class="shop-stats">
+            <article class="stat-card">
+                <p>Total Products</p>
+                <h3 id="totalProducts"><%= totalProducts %></h3>
+            </article>
+            <article class="stat-card">
+                <p>In Stock</p>
+                <h3 id="inStockProducts"><%= inStockProducts %></h3>
+            </article>
+            <article class="stat-card">
+                <p>Showing Now</p>
+                <h3 id="visibleProducts"><%= totalProducts %></h3>
+            </article>
+        </section>
+
+        <section class="product-grid" id="productGrid">
+            <% if (!safeProds.length) { %>
+                <div class="empty-products">No products found for your filters.</div>
+            <% } %>
+
+            <% safeProds.forEach(product => { %>
+            <% const inWishlist = safeWishlistIds.includes(String(product._id)); %>
+            <% const cartQty = Number(safeCartQtyByProduct[String(product._id)] || 0); %>
+            <article 
+                class="product-card"
+                data-name="<%= (product.name || '').toLowerCase() %>"
+                data-price="<%= Number(product.price || 0) %>"
+                data-stock="<%= Number(product.stock || 0) %>"
+                data-category="<%= (product.category || '').toLowerCase() %>"
+            >
+                <div class="product-media">
+                    <img src="<%= product.image || 'https://via.placeholder.com/640x400?text=No+Image' %>" alt="<%= product.name %>">
+                    <span class="stock-badge <%= product.stock > 0 ? 'in-stock' : 'out-stock' %>">
+                        <%= product.stock > 0 ? 'In Stock' : 'Out of Stock' %>
+                    </span>
+                </div>
+
+                <div class="product-body">
+                    <p class="product-category"><%= product.category || 'General' %></p>
+                    <h3><%= product.name %></h3>
+                    <p class="product-desc"><%= product.description || 'No description available.' %></p>
+
+                    <div class="product-meta">
+                        <p class="product-price">
+                            <%= Number(product.price || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }) %>
+                        </p>
+                        <p class="product-stock">Stock: <%= product.stock || 0 %></p>
+                    </div>
+
+                    <% if (cartQty > 0) { %>
+                        <p class="cart-qty-note">In cart: <%= cartQty %></p>
+                    <% } %>
+
+                    <div class="product-actions">
+                        <form class="wishlist-form" action="/shop/add-to-wishlist" method="POST">
+                            <input type="hidden" name="productId" value="<%= product._id %>">
+                            <button type="submit" <%= product.stock > 0 && !inWishlist ? '' : 'disabled' %>>
+                                <%= inWishlist ? 'Saved' : 'Wishlist' %>
+                            </button>
+                        </form>
+
+                        <form class="cart-form" action="/shop/add-to-cart" method="POST">
+                            <input type="hidden" name="productId" value="<%= product._id %>">
+                            <button type="submit" <%= product.stock > 0 ? '' : 'disabled' %>>
+                                Add to Cart
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+            <% }) %>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            const searchInput = document.getElementById("liveSearch");
+            const sortInput = document.getElementById("liveSort");
+            const productGrid = document.getElementById("productGrid");
+            const visibleProductsEl = document.getElementById("visibleProducts");
+            const totalProductsEl = document.getElementById("totalProducts");
+            const inStockProductsEl = document.getElementById("inStockProducts");
+            const liveClockEl = document.getElementById("liveClock");
+            const categoryBar = document.getElementById("categoryBar");
+            const serverCategory = document.getElementById("serverCategory");
+            const categoryChips = Array.from(categoryBar.querySelectorAll(".category-chip"));
+            const cards = Array.from(productGrid.querySelectorAll(".product-card"));
+            let activeCategory = (serverCategory.value || "").toLowerCase();
+
+            function updateClock() {
+                const now = new Date();
+                liveClockEl.textContent = "Live " + now.toLocaleTimeString();
+            }
+
+            function updateStats(visibleCards) {
+                visibleProductsEl.textContent = String(visibleCards.length);
+                totalProductsEl.textContent = String(cards.length);
+                inStockProductsEl.textContent = String(
+                    cards.filter(card => Number(card.dataset.stock) > 0).length
+                );
+            }
+
+            function applyLiveChanges() {
+                const searchText = searchInput.value.trim().toLowerCase();
+                const sortType = sortInput.value;
+
+                cards.forEach(card => {
+                    const matchesSearch = card.dataset.name.includes(searchText);
+                    const matchesCategory = !activeCategory || card.dataset.category === activeCategory;
+                    card.style.display = matchesSearch && matchesCategory ? "" : "none";
+                });
+
+                const visibleCards = cards.filter(card => card.style.display !== "none");
+                visibleCards.sort((a, b) => {
+                    const priceA = Number(a.dataset.price);
+                    const priceB = Number(b.dataset.price);
+                    if (sortType === "priceAsc") return priceA - priceB;
+                    if (sortType === "priceDesc") return priceB - priceA;
+                    return 0;
+                });
+
+                visibleCards.forEach(card => productGrid.appendChild(card));
+                updateStats(visibleCards);
+            }
+
+            searchInput.addEventListener("input", applyLiveChanges);
+            sortInput.addEventListener("change", applyLiveChanges);
+            categoryChips.forEach(chip => {
+                chip.addEventListener("click", function () {
+                    categoryChips.forEach(c => c.classList.remove("active"));
+                    chip.classList.add("active");
+                    activeCategory = (chip.dataset.category || "").toLowerCase();
+                    serverCategory.value = chip.dataset.category || "";
+                    applyLiveChanges();
+                });
+            });
+
+            updateClock();
+            setInterval(updateClock, 1000);
+            applyLiveChanges();
+        })();
+    </script>
+</body>
+</html>

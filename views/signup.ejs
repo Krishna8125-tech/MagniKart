@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sign Up | MagniCart</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="page-header">
+        <h1>MagniCart</h1>
+    </header>
+
+    <main class="page-shell auth-page">
+        <section class="panel auth-card auth-card-wide">
+            <p class="panel-kicker">Create account</p>
+            <h2>Join MagniCart</h2>
+
+            <form class="card-form" action="/signup" method="POST">
+                <div class="form-row">
+                    <label for="username">Username</label>
+                    <input id="username" type="text" name="username" placeholder="Your username" required>
+                </div>
+                <div class="form-row">
+                    <label for="fullName">Full Name</label>
+                    <input id="fullName" type="text" name="fullName" placeholder="Your full name" required>
+                </div>
+                <div class="form-row">
+                    <label for="email">Email</label>
+                    <input id="email" type="email" name="email" placeholder="name@example.com" required>
+                </div>
+                <div class="form-row">
+                    <label for="phone">Phone</label>
+                    <input id="phone" type="text" name="phone" placeholder="10-digit mobile">
+                </div>
+                <div class="form-row">
+                    <label for="password">Password</label>
+                    <input id="password" type="password" name="password" placeholder="Choose a strong password" minlength="8" required>
+                </div>
+                <div class="form-row">
+                    <label for="adminSecret">Admin Secret</label>
+                    <input id="adminSecret" type="text" name="adminSecret" placeholder="Managers only (optional)">
+                </div>
+
+                <h3 class="section-title">Address</h3>
+                <p class="section-subtitle">Optional profile address for faster checkout.</p>
+                <div class="form-row">
+                    <label for="line1">Address Line 1</label>
+                    <input id="line1" type="text" name="line1" placeholder="House no, street">
+                </div>
+                <div class="form-row">
+                    <label for="line2">Address Line 2</label>
+                    <input id="line2" type="text" name="line2" placeholder="Apartment, landmark (optional)">
+                </div>
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="city">City</label>
+                        <input id="city" type="text" name="city" placeholder="City">
+                    </div>
+                    <div class="form-row">
+                        <label for="state">State</label>
+                        <input id="state" type="text" name="state" placeholder="State">
+                    </div>
+                    <div class="form-row">
+                        <label for="pincode">Pincode</label>
+                        <input id="pincode" type="text" name="pincode" placeholder="Pincode">
+                    </div>
+                    <div class="form-row">
+                        <label for="country">Country</label>
+                        <input id="country" type="text" name="country" value="India">
+                    </div>
+                </div>
+
+                <h3 class="section-title">Security Questions</h3>
+                <p class="section-subtitle">These are used for account recovery.</p>
+
+                <div class="form-grid">
+                    <div class="form-row">
+                        <label for="q1">Question 1</label>
+                        <input id="q1" type="text" name="q1" placeholder="First pet?" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="a1">Answer 1</label>
+                        <input id="a1" type="text" name="a1" placeholder="Your answer" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="q2">Question 2</label>
+                        <input id="q2" type="text" name="q2" placeholder="Favorite teacher?" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="a2">Answer 2</label>
+                        <input id="a2" type="text" name="a2" placeholder="Your answer" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="q3">Question 3</label>
+                        <input id="q3" type="text" name="q3" placeholder="Childhood nickname?" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="a3">Answer 3</label>
+                        <input id="a3" type="text" name="a3" placeholder="Your answer" required>
+                    </div>
+                </div>
+
+                <button type="submit">Create Account</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

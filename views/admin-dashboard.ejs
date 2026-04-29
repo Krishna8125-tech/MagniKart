@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard | MagniCart</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%
+        const safeStats = typeof stats === "object" && stats !== null
+            ? stats
+            : {
+                totalUsers: 0,
+                totalProducts: 0,
+                lowStockItems: 0,
+                totalOrders: 0,
+                activeOrders: 0,
+                pendingPayments: 0,
+                todayRevenue: 0,
+                totalRevenue: 0
+            };
+        const safeRecentOrders = Array.isArray(typeof recentOrders !== "undefined" ? recentOrders : null) ? recentOrders : [];
+        const safeLowStockProducts = Array.isArray(typeof lowStockProducts !== "undefined" ? lowStockProducts : null) ? lowStockProducts : [];
+        const safeRecentLogs = Array.isArray(typeof recentLogs !== "undefined" ? recentLogs : null) ? recentLogs : [];
+        const safeUserDetails = Array.isArray(typeof userDetails !== "undefined" ? userDetails : null) ? userDetails : [];
+        const safeDataSource = typeof dataSource === "object" && dataSource !== null
+            ? dataSource
+            : { host: 'unknown', dbName: 'unknown', mode: 'local' };
+        const safeAnalytics = typeof analytics === "object" && analytics !== null
+            ? analytics
+            : {
+                trendLabels: [],
+                ordersPerDay: [],
+                revenuePerDay: [],
+                statusBreakdown: []
+            };
+        const safeGeneratedAt = typeof generatedAt !== "undefined" && generatedAt ? new Date(generatedAt) : new Date();
+        const safeMessage = typeof message === "string" ? message : "";
+        const safeError = typeof error === "string" ? error : "";
+        const safeGreetingName = typeof greetingName === "string" ? greetingName.trim() : "";
+        const orderStatuses = ['placed', 'processing', 'shipped', 'delivered', 'cancelled'];
+        const currency = (value) =>
+            Number(value || 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
+    %>
+
+    <header class="shop-topbar admin-topbar">
+        <div class="shop-topbar-inner">
+            <div>
+                <p class="topbar-kicker">MagniCart Admin</p>
+                <h2>Admin Dashboard</h2>
+            </div>
+            <div class="topbar-right">
+                <% if (safeGreetingName) { %>
+                    <span class="user-greeting">Hello <%= safeGreetingName %></span>
+                <% } %>
+                <span class="live-chip" id="liveStamp">Updated <%= safeGeneratedAt.toLocaleTimeString('en-IN') %></span>
+                <a class="wishlist-link" href="/logout">Logout</a>
+                <a class="wishlist-link" href="/shop">Storefront</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="shop-layout admin-layout">
+        <% if (safeMessage) { %>
+            <p class="admin-alert admin-success"><%= safeMessage %></p>
+        <% } %>
+        <% if (safeError) { %>
+            <p class="admin-alert admin-error"><%= safeError %></p>
+        <% } %>
+
+        <section class="shop-hero admin-hero">
+            <div>
+                <p class="hero-kicker">Operations Overview</p>
+                <h1>Live dashboard</h1>
+                <p class="hero-subtitle">
+                    Monitor orders, payments, stock risk, and activity in near real time.
+                </p>
+            </div>
+        </section>
+
+        <section class="panel admin-source-panel">
+            <p class="panel-kicker">Data Source</p>
+            <h3 id="dataSourceBadge">
+                <%= safeDataSource.mode === 'shared' ? 'Shared DB' : 'Local DB' %> |
+                <%= safeDataSource.host %>/<%= safeDataSource.dbName %>
+            </h3>
+        </section>
+
+        <section class="admin-stats-grid">
+            <article class="stat-card">
+                <p>Total Users</p>
+                <h3 data-live-key="totalUsers"><%= safeStats.totalUsers %></h3>
+            </article>
+            <article class="stat-card">
+                <p>Total Products</p>
+                <h3 data-live-key="totalProducts"><%= safeStats.totalProducts %></h3>
+            </article>
+            <article class="stat-card">
+                <p>Total Orders</p>
+                <h3 data-live-key="totalOrders"><%= safeStats.totalOrders %></h3>
+            </article>
+            <article class="stat-card">
+                <p>Active Orders</p>
+                <h3 data-live-key="activeOrders"><%= safeStats.activeOrders %></h3>
+            </article>
+            <article class="stat-card">
+                <p>Pending Payments</p>
+                <h3 data-live-key="pendingPayments"><%= safeStats.pendingPayments %></h3>
+            </article>
+            <article class="stat-card">
+                <p>Low Stock (<=5)</p>
+                <h3 data-live-key="lowStockItems"><%= safeStats.lowStockItems %></h3>
+            </article>
+            <article class="stat-card">
+                <p>Today's Revenue</p>
+                <h3 data-live-money="todayRevenue"><%= currency(safeStats.todayRevenue) %></h3>
+            </article>
+            <article class="stat-card">
+                <p>Total Revenue</p>
+                <h3 data-live-money="totalRevenue"><%= currency(safeStats.totalRevenue) %></h3>
+            </article>
+        </section>
+
+        <section class="admin-charts-grid">
+            <article class="panel">
+                <div class="admin-panel-head">
+                    <div>
+                        <p class="panel-kicker">Sales Velocity</p>
+                        <h2>Orders (Last 7 Days)</h2>
+                    </div>
+                </div>
+                <div id="ordersTrendChart" class="admin-trend-chart" aria-live="polite"></div>
+            </article>
+
+            <article class="panel">
+                <div class="admin-panel-head">
+                    <div>
+                        <p class="panel-kicker">Revenue Momentum</p>
+                        <h2>Revenue (Last 7 Days)</h2>
+                    </div>
+                </div>
+                <div id="revenueTrendChart" class="admin-trend-chart" aria-live="polite"></div>
+            </article>
+
+            <article class="panel">
+                <div class="admin-panel-head">
+                    <div>
+                        <p class="panel-kicker">Order Mix</p>
+                        <h2>Status Breakdown</h2>
+                    </div>
+                </div>
+                <div id="statusBreakdownChart" class="admin-status-chart" aria-live="polite"></div>
+            </article>
+        </section>
+
+        <section class="panel">
+            <div class="admin-panel-head">
+                <div>
+                    <p class="panel-kicker">Customer Directory</p>
+                    <h2>Registered Users</h2>
+                </div>
+            </div>
+
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Location</th>
+                            <th>Role</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userDetailsBody">
+                        <% if (!safeUserDetails.length) { %>
+                            <tr>
+                                <td colspan="7" class="admin-empty-cell">No users found.</td>
+                            </tr>
+                        <% } %>
+                        <% safeUserDetails.forEach(function(userItem) { %>
+                            <tr class="admin-user-row" data-user-id="<%= userItem._id %>">
+                                <td><%= userItem.fullName || userItem.username || 'N/A' %></td>
+                                <td><%= userItem.username || 'N/A' %></td>
+                                <td><%= userItem.email || 'N/A' %></td>
+                                <td><%= userItem.phone || 'N/A' %></td>
+                                <td><%= [userItem.city, userItem.state, userItem.country].filter(Boolean).join(', ') || 'N/A' %></td>
+                                <td><%= userItem.role || 'customer' %></td>
+                                <td>
+                                    <button class="admin-user-open" type="button" data-user-id="<%= userItem._id %>">View Activity</button>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="admin-panel-head">
+                <div>
+                    <p class="panel-kicker">User Activity Inspector</p>
+                    <h2>User Journey</h2>
+                </div>
+            </div>
+
+            <div id="userInspectorEmpty" class="admin-empty-state">
+                Select a user from the table to view full activity.
+            </div>
+
+            <div id="userInspectorLoading" class="admin-empty-state" hidden>
+                Loading selected user activity...
+            </div>
+
+            <div id="userInspectorError" class="admin-alert admin-error" hidden></div>
+
+            <div id="userInspectorContent" hidden>
+                <div class="admin-user-head">
+                    <div>
+                        <p class="panel-kicker">Selected User</p>
+                        <h3 id="inspectorName">-</h3>
+                        <p id="inspectorMeta" class="admin-activity-meta"></p>
+                    </div>
+                </div>
+
+                <section class="admin-user-kpis">
+                    <article class="stat-card">
+                        <p>Total Orders</p>
+                        <h3 id="inspectorTotalOrders">0</h3>
+                    </article>
+                    <article class="stat-card">
+                        <p>Active Orders</p>
+                        <h3 id="inspectorActiveOrders">0</h3>
+                    </article>
+                    <article class="stat-card">
+                        <p>Delivered</p>
+                        <h3 id="inspectorDeliveredOrders">0</h3>
+                    </article>
+                    <article class="stat-card">
+                        <p>Cancelled</p>
+                        <h3 id="inspectorCancelledOrders">0</h3>
+                    </article>
+                    <article class="stat-card">
+                        <p>Total Spent</p>
+                        <h3 id="inspectorTotalSpent">₹0</h3>
+                    </article>
+                    <article class="stat-card">
+                        <p>Last Order</p>
+                        <h3 id="inspectorLastOrder">-</h3>
+                    </article>
+                </section>
+
+                <section class="admin-user-grid">
+                    <article class="panel">
+                        <div class="admin-panel-head">
+                            <div>
+                                <p class="panel-kicker">User Events</p>
+                                <h3>Recent Actions</h3>
+                            </div>
+                        </div>
+                        <div id="userActionList" class="admin-activity-list"></div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="admin-panel-head">
+                            <div>
+                                <p class="panel-kicker">User Orders</p>
+                                <h3>Recent Purchases</h3>
+                            </div>
+                        </div>
+                        <div class="admin-table-wrap">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Order</th>
+                                        <th>Status</th>
+                                        <th>Payment</th>
+                                        <th>Total</th>
+                                        <th>Placed</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="userOrdersBody"></tbody>
+                            </table>
+                        </div>
+                    </article>
+                </section>
+            </div>
+        </section>
+
+        <section class="admin-main-grid">
+            <section class="panel">
+                <p class="panel-kicker">Catalog Management</p>
+                <h2>Add New Product</h2>
+
+                <form class="card-form" action="/admin/add-product" method="POST">
+                    <div class="form-grid">
+                        <div class="form-row">
+                            <label for="name">Product Name</label>
+                            <input id="name" type="text" name="name" placeholder="Product name" required>
+                        </div>
+                        <div class="form-row">
+                            <label for="price">Price</label>
+                            <input id="price" type="number" step="0.01" min="0" name="price" placeholder="0.00" required>
+                        </div>
+                        <div class="form-row">
+                            <label for="image">Image URL</label>
+                            <input id="image" type="text" name="image" placeholder="https://example.com/product.jpg">
+                        </div>
+                        <div class="form-row">
+                            <label for="stock">Initial Stock</label>
+                            <input id="stock" type="number" min="0" name="stock" placeholder="0">
+                        </div>
+                        <div class="form-row">
+                            <label for="category">Category</label>
+                            <input id="category" type="text" name="category" placeholder="Category">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <label for="description">Description</label>
+                        <textarea id="description" name="description" placeholder="Short product description"></textarea>
+                    </div>
+
+                    <button type="submit">Publish Product</button>
+                </form>
+            </section>
+
+            <section class="panel">
+                <div class="admin-panel-head">
+                    <div>
+                        <p class="panel-kicker">Inventory Risk</p>
+                        <h2>Low Stock Products</h2>
+                    </div>
+                </div>
+
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Stock</th>
+                                <th>Restock</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lowStockBody">
+                            <% if (!safeLowStockProducts.length) { %>
+                                <tr>
+                                    <td colspan="4" class="admin-empty-cell">No low stock products.</td>
+                                </tr>
+                            <% } %>
+                            <% safeLowStockProducts.forEach(function(product) { %>
+                                <tr>
+                                    <td><%= product.name %></td>
+                                    <td><%= product.category || 'General' %></td>
+                                    <td><strong><%= Number(product.stock || 0) %></strong></td>
+                                    <td>
+                                        <form class="admin-inline-form" action="/admin/products/<%= product._id %>/restock" method="POST">
+                                            <input type="number" name="quantity" min="1" value="10" required>
+                                            <button type="submit">Add</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <section class="panel">
+            <div class="admin-panel-head">
+                <div>
+                    <p class="panel-kicker">Order Operations</p>
+                    <h2>Recent Orders</h2>
+                </div>
+            </div>
+
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Order</th>
+                            <th>Customer</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                            <th>Total</th>
+                            <th>Placed</th>
+                            <th>Update</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentOrdersBody">
+                        <% if (!safeRecentOrders.length) { %>
+                            <tr>
+                                <td colspan="7" class="admin-empty-cell">No orders available.</td>
+                            </tr>
+                        <% } %>
+                        <% safeRecentOrders.forEach(function(order) { %>
+                            <tr>
+                                <td><%= order.orderNumber %></td>
+                                <td><%= order.shippingAddress && order.shippingAddress.fullName ? order.shippingAddress.fullName : 'N/A' %></td>
+                                <td>
+                                    <span class="order-status status-<%= order.status %>"><%= order.status %></span>
+                                </td>
+                                <td><%= order.paymentStatus %></td>
+                                <td><%= currency(order.totalAmount) %></td>
+                                <td><%= new Date(order.createdAt).toLocaleString('en-IN') %></td>
+                                <td>
+                                    <form class="admin-inline-form" action="/admin/orders/<%= order._id %>/status" method="POST">
+                                        <select name="status" required>
+                                            <% orderStatuses.forEach(function(statusValue) { %>
+                                                <option value="<%= statusValue %>" <%= order.status === statusValue ? 'selected' : '' %>>
+                                                    <%= statusValue %>
+                                                </option>
+                                            <% }) %>
+                                        </select>
+                                        <button type="submit">Save</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="admin-panel-head">
+                <div>
+                    <p class="panel-kicker">Live Activity</p>
+                    <h2>Recent Events</h2>
+                </div>
+            </div>
+
+            <div id="activityList" class="admin-activity-list">
+                <% if (!safeRecentLogs.length) { %>
+                    <p class="admin-empty-cell">No activity yet.</p>
+                <% } %>
+                <% safeRecentLogs.forEach(function(logItem) { %>
+                    <article class="admin-activity-item">
+                        <p class="admin-activity-title">
+                            <strong><%= logItem.action || 'event' %></strong>
+                            <% if (logItem.productId && logItem.productId.name) { %>
+                                on <span><%= logItem.productId.name %></span>
+                            <% } %>
+                        </p>
+                        <p class="admin-activity-meta">
+                            by
+                            <%= (logItem.userId && (logItem.userId.username || logItem.userId.email))
+                                ? (logItem.userId.username || logItem.userId.email)
+                                : 'guest' %>
+                            at <%= new Date(logItem.timestamp).toLocaleString('en-IN') %>
+                        </p>
+                    </article>
+                <% }) %>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            const liveStamp = document.getElementById('liveStamp');
+            const lowStockBody = document.getElementById('lowStockBody');
+            const recentOrdersBody = document.getElementById('recentOrdersBody');
+            const userDetailsBody = document.getElementById('userDetailsBody');
+            const activityList = document.getElementById('activityList');
+            const ordersTrendChart = document.getElementById('ordersTrendChart');
+            const revenueTrendChart = document.getElementById('revenueTrendChart');
+            const statusBreakdownChart = document.getElementById('statusBreakdownChart');
+            const userInspectorEmpty = document.getElementById('userInspectorEmpty');
+            const userInspectorLoading = document.getElementById('userInspectorLoading');
+            const userInspectorError = document.getElementById('userInspectorError');
+            const userInspectorContent = document.getElementById('userInspectorContent');
+            const inspectorName = document.getElementById('inspectorName');
+            const inspectorMeta = document.getElementById('inspectorMeta');
+            const inspectorTotalOrders = document.getElementById('inspectorTotalOrders');
+            const inspectorActiveOrders = document.getElementById('inspectorActiveOrders');
+            const inspectorDeliveredOrders = document.getElementById('inspectorDeliveredOrders');
+            const inspectorCancelledOrders = document.getElementById('inspectorCancelledOrders');
+            const inspectorTotalSpent = document.getElementById('inspectorTotalSpent');
+            const inspectorLastOrder = document.getElementById('inspectorLastOrder');
+            const userActionList = document.getElementById('userActionList');
+            const userOrdersBody = document.getElementById('userOrdersBody');
+            const dataSourceBadge = document.getElementById('dataSourceBadge');
+            const initialAnalytics = <%- JSON.stringify(safeAnalytics).replace(/</g, '\\u003c') %>;
+            const initialUserDetails = <%- JSON.stringify(safeUserDetails).replace(/</g, '\\u003c') %>;
+            const initialDataSource = <%- JSON.stringify(safeDataSource).replace(/</g, '\\u003c') %>;
+            let selectedUserId = '';
+            let currentUserDetails = Array.isArray(initialUserDetails) ? initialUserDetails : [];
+            let liveTransport = 'polling';
+            let pollingTimer = null;
+            let reconnectTimer = null;
+            let eventStream = null;
+
+            function esc(value) {
+                return String(value || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function currency(value) {
+                return Number(value || 0).toLocaleString('en-IN', {
+                    style: 'currency',
+                    currency: 'INR',
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function formatDate(value) {
+                try {
+                    return new Date(value).toLocaleString('en-IN');
+                } catch (_) {
+                    return '';
+                }
+            }
+
+            function setLiveTransport(mode) {
+                liveTransport = mode === 'stream' ? 'stream' : 'polling';
+                if (!liveStamp) return;
+                liveStamp.classList.toggle('live-chip-stream', liveTransport === 'stream');
+                liveStamp.classList.toggle('live-chip-polling', liveTransport !== 'stream');
+            }
+
+            function updateLiveStamp(when) {
+                if (!liveStamp) return;
+                const modeLabel = liveTransport === 'stream' ? 'Live Stream' : 'Polling';
+                liveStamp.textContent = `${modeLabel} | Updated ${formatDate(when || new Date())}`;
+            }
+
+            function updateStats(stats) {
+                document.querySelectorAll('[data-live-key]').forEach((el) => {
+                    const key = el.getAttribute('data-live-key');
+                    if (Object.prototype.hasOwnProperty.call(stats, key)) {
+                        el.textContent = String(stats[key]);
+                    }
+                });
+
+                document.querySelectorAll('[data-live-money]').forEach((el) => {
+                    const key = el.getAttribute('data-live-money');
+                    if (Object.prototype.hasOwnProperty.call(stats, key)) {
+                        el.textContent = currency(stats[key]);
+                    }
+                });
+            }
+
+            function updateDataSource(source) {
+                if (!dataSourceBadge || !source || typeof source !== 'object') return;
+                const mode = String(source.mode || '').toLowerCase() === 'shared' ? 'Shared DB' : 'Local DB';
+                const host = String(source.host || 'unknown');
+                const dbName = String(source.dbName || 'unknown');
+                dataSourceBadge.textContent = `${mode} | ${host}/${dbName}`;
+            }
+
+            function renderLowStock(products) {
+                if (!Array.isArray(products) || !products.length) {
+                    lowStockBody.innerHTML = '<tr><td colspan="4" class="admin-empty-cell">No low stock products.</td></tr>';
+                    return;
+                }
+
+                lowStockBody.innerHTML = products.map((product) => `
+                    <tr>
+                        <td>${esc(product.name)}</td>
+                        <td>${esc(product.category || 'General')}</td>
+                        <td><strong>${Number(product.stock || 0)}</strong></td>
+                        <td>
+                            <form class="admin-inline-form" action="/admin/products/${esc(product._id)}/restock" method="POST">
+                                <input type="number" name="quantity" min="1" value="10" required>
+                                <button type="submit">Add</button>
+                            </form>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            function renderOrders(orders) {
+                const statuses = ['placed', 'processing', 'shipped', 'delivered', 'cancelled'];
+                if (!Array.isArray(orders) || !orders.length) {
+                    recentOrdersBody.innerHTML = '<tr><td colspan="7" class="admin-empty-cell">No orders available.</td></tr>';
+                    return;
+                }
+
+                recentOrdersBody.innerHTML = orders.map((order) => {
+                    const optionsHtml = statuses.map((status) => `
+                        <option value="${status}" ${order.status === status ? 'selected' : ''}>${status}</option>
+                    `).join('');
+                    const customer = order.shippingAddress && order.shippingAddress.fullName
+                        ? order.shippingAddress.fullName
+                        : 'N/A';
+
+                    return `
+                        <tr>
+                            <td>${esc(order.orderNumber)}</td>
+                            <td>${esc(customer)}</td>
+                            <td><span class="order-status status-${esc(order.status)}">${esc(order.status)}</span></td>
+                            <td>${esc(order.paymentStatus)}</td>
+                            <td>${esc(currency(order.totalAmount))}</td>
+                            <td>${esc(formatDate(order.createdAt))}</td>
+                            <td>
+                                <form class="admin-inline-form" action="/admin/orders/${esc(order._id)}/status" method="POST">
+                                    <select name="status" required>${optionsHtml}</select>
+                                    <button type="submit">Save</button>
+                                </form>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            function renderUsers(users) {
+                if (!userDetailsBody) return;
+                currentUserDetails = Array.isArray(users) ? users : [];
+                if (!Array.isArray(users) || !users.length) {
+                    userDetailsBody.innerHTML = '<tr><td colspan="7" class="admin-empty-cell">No users found.</td></tr>';
+                    return;
+                }
+
+                userDetailsBody.innerHTML = users.map((user) => {
+                    const name = user.fullName || user.username || 'N/A';
+                    const locationParts = [user.city, user.state, user.country].filter(Boolean);
+                    const location = locationParts.length ? locationParts.join(', ') : 'N/A';
+                    const userId = String(user._id || '');
+                    const selectedClass = selectedUserId && userId === selectedUserId ? ' is-selected' : '';
+
+                    return `
+                        <tr class="admin-user-row${selectedClass}" data-user-id="${esc(userId)}">
+                            <td>${esc(name)}</td>
+                            <td>${esc(user.username || 'N/A')}</td>
+                            <td>${esc(user.email || 'N/A')}</td>
+                            <td>${esc(user.phone || 'N/A')}</td>
+                            <td>${esc(location)}</td>
+                            <td>${esc(user.role || 'customer')}</td>
+                            <td><button class="admin-user-open" type="button" data-user-id="${esc(userId)}">View Activity</button></td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            function setInspectorVisibility(state) {
+                if (userInspectorEmpty) userInspectorEmpty.hidden = state !== 'empty';
+                if (userInspectorLoading) userInspectorLoading.hidden = state !== 'loading';
+                if (userInspectorContent) userInspectorContent.hidden = state !== 'content';
+            }
+
+            function setInspectorError(message) {
+                if (!userInspectorError) return;
+                const text = String(message || '').trim();
+                if (!text) {
+                    userInspectorError.hidden = true;
+                    userInspectorError.textContent = '';
+                    return;
+                }
+                userInspectorError.hidden = false;
+                userInspectorError.textContent = text;
+            }
+
+            function renderInspectorOrders(orders) {
+                if (!userOrdersBody) return;
+                if (!Array.isArray(orders) || !orders.length) {
+                    userOrdersBody.innerHTML = '<tr><td colspan="5" class="admin-empty-cell">No orders for this user.</td></tr>';
+                    return;
+                }
+
+                userOrdersBody.innerHTML = orders.map((order) => `
+                    <tr>
+                        <td>${esc(order.orderNumber || 'N/A')}</td>
+                        <td><span class="order-status status-${esc(order.status || 'placed')}">${esc(order.status || 'placed')}</span></td>
+                        <td>${esc(order.paymentStatus || 'N/A')}</td>
+                        <td>${esc(currency(order.totalAmount || 0))}</td>
+                        <td>${esc(formatDate(order.createdAt))}</td>
+                    </tr>
+                `).join('');
+            }
+
+            function renderInspectorLogs(logs) {
+                if (!userActionList) return;
+                if (!Array.isArray(logs) || !logs.length) {
+                    userActionList.innerHTML = '<p class="admin-empty-cell">No activity recorded for this user.</p>';
+                    return;
+                }
+
+                userActionList.innerHTML = logs.map((log) => `
+                    <article class="admin-activity-item">
+                        <p class="admin-activity-title">
+                            <strong>${esc(log.action || 'event')}</strong>
+                            ${log.productName ? `on <span>${esc(log.productName)}</span>` : ''}
+                        </p>
+                        <p class="admin-activity-meta">at ${esc(formatDate(log.timestamp))}</p>
+                    </article>
+                `).join('');
+            }
+
+            function renderInspectorData(data) {
+                const user = data?.user || {};
+                const summary = data?.summary || {};
+                const name = user.fullName || user.username || 'N/A';
+                const location = [user.city, user.state, user.country].filter(Boolean).join(', ') || 'N/A';
+                const role = user.role || 'customer';
+
+                if (inspectorName) inspectorName.textContent = name;
+                if (inspectorMeta) inspectorMeta.textContent = `${user.email || 'N/A'} | ${user.phone || 'N/A'} | ${location} | ${role}`;
+                if (inspectorTotalOrders) inspectorTotalOrders.textContent = String(summary.totalOrders || 0);
+                if (inspectorActiveOrders) inspectorActiveOrders.textContent = String(summary.activeOrders || 0);
+                if (inspectorDeliveredOrders) inspectorDeliveredOrders.textContent = String(summary.deliveredOrders || 0);
+                if (inspectorCancelledOrders) inspectorCancelledOrders.textContent = String(summary.cancelledOrders || 0);
+                if (inspectorTotalSpent) inspectorTotalSpent.textContent = currency(summary.totalSpent || 0);
+                if (inspectorLastOrder) inspectorLastOrder.textContent = summary.lastOrderAt ? formatDate(summary.lastOrderAt) : '-';
+
+                renderInspectorLogs(data?.recentLogs || []);
+                renderInspectorOrders(data?.recentOrders || []);
+            }
+
+            async function loadUserActivity(userId) {
+                const safeUserId = String(userId || '').trim();
+                if (!safeUserId) return;
+
+                selectedUserId = safeUserId;
+                setInspectorError('');
+                setInspectorVisibility('loading');
+                renderUsers(currentUserDetails);
+
+                try {
+                    const response = await fetch(`/admin/users/${encodeURIComponent(safeUserId)}/activity`, { cache: 'no-store' });
+                    const payload = await response.json().catch(() => ({}));
+                    if (!response.ok) {
+                        throw new Error(payload?.error || 'Could not load selected user activity.');
+                    }
+
+                    renderInspectorData(payload);
+                    setInspectorVisibility('content');
+                    setInspectorError('');
+                } catch (err) {
+                    setInspectorVisibility('empty');
+                    setInspectorError(err?.message || 'Could not load selected user activity.');
+                }
+            }
+
+            function handleUserSelectionClick(event) {
+                const trigger = event.target.closest('.admin-user-open, .admin-user-row');
+                if (!trigger) return;
+                const userId = trigger.getAttribute('data-user-id');
+                if (!userId) return;
+                loadUserActivity(userId);
+            }
+
+            function renderActivity(logs) {
+                if (!Array.isArray(logs) || !logs.length) {
+                    activityList.innerHTML = '<p class="admin-empty-cell">No activity yet.</p>';
+                    return;
+                }
+
+                activityList.innerHTML = logs.map((log) => {
+                    const productName = log.productId && log.productId.name ? log.productId.name : '';
+                    const actor = log.userId && (log.userId.username || log.userId.email)
+                        ? (log.userId.username || log.userId.email)
+                        : 'guest';
+
+                    return `
+                        <article class="admin-activity-item">
+                            <p class="admin-activity-title">
+                                <strong>${esc(log.action || 'event')}</strong>
+                                ${productName ? `on <span>${esc(productName)}</span>` : ''}
+                            </p>
+                            <p class="admin-activity-meta">
+                                by ${esc(actor)} at ${esc(formatDate(log.timestamp))}
+                            </p>
+                        </article>
+                    `;
+                }).join('');
+            }
+
+            function normalizeAnalytics(payload) {
+                const raw = payload && typeof payload === 'object' ? payload : {};
+                const trendLabels = Array.isArray(raw.trendLabels) ? raw.trendLabels : [];
+                const ordersPerDay = Array.isArray(raw.ordersPerDay) ? raw.ordersPerDay : [];
+                const revenuePerDay = Array.isArray(raw.revenuePerDay) ? raw.revenuePerDay : [];
+                const statusBreakdown = Array.isArray(raw.statusBreakdown) ? raw.statusBreakdown : [];
+
+                return {
+                    trendLabels,
+                    ordersPerDay: ordersPerDay.map((v) => Number(v || 0)),
+                    revenuePerDay: revenuePerDay.map((v) => Number(v || 0)),
+                    statusBreakdown: statusBreakdown.map((item) => ({
+                        status: String(item?.status || ''),
+                        count: Number(item?.count || 0)
+                    }))
+                };
+            }
+
+            function renderTrendChart(container, labels, values, valueFormatter, barClassName) {
+                if (!container) return;
+                if (!Array.isArray(values) || !values.length) {
+                    container.innerHTML = '<p class="admin-empty-cell">No trend data available.</p>';
+                    return;
+                }
+
+                const maxValue = Math.max(1, ...values);
+                container.innerHTML = `
+                    <div class="admin-trend-grid">
+                        ${values.map((value, index) => {
+                            const safeValue = Number(value || 0);
+                            const percent = safeValue > 0
+                                ? Math.max(8, Math.round((safeValue / maxValue) * 100))
+                                : 0;
+                            const label = labels[index] || `Day ${index + 1}`;
+                            return `
+                                <article class="admin-trend-col">
+                                    <p class="admin-trend-value">${esc(valueFormatter(safeValue))}</p>
+                                    <div class="admin-trend-bar-wrap">
+                                        <span class="admin-trend-bar ${barClassName}" style="height:${percent}%"></span>
+                                    </div>
+                                    <p class="admin-trend-label">${esc(label)}</p>
+                                </article>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
+
+            function renderStatusChart(container, breakdown) {
+                if (!container) return;
+                if (!Array.isArray(breakdown) || !breakdown.length) {
+                    container.innerHTML = '<p class="admin-empty-cell">No status data available.</p>';
+                    return;
+                }
+
+                const total = breakdown.reduce((sum, item) => sum + Number(item.count || 0), 0) || 1;
+                container.innerHTML = `
+                    <div class="admin-status-list">
+                        ${breakdown.map((item) => {
+                            const status = String(item.status || '');
+                            const count = Number(item.count || 0);
+                            const percent = Math.round((count / total) * 100);
+                            return `
+                                <div class="admin-status-row">
+                                    <p class="admin-status-name">${esc(status || 'unknown')}</p>
+                                    <div class="admin-status-track">
+                                        <span class="admin-status-fill status-${esc(status)}" style="width:${percent}%"></span>
+                                    </div>
+                                    <p class="admin-status-meta">${count} (${percent}%)</p>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
+
+            function renderAnalytics(analyticsPayload) {
+                const analytics = normalizeAnalytics(analyticsPayload);
+                renderTrendChart(
+                    ordersTrendChart,
+                    analytics.trendLabels,
+                    analytics.ordersPerDay,
+                    (value) => `${value} orders`,
+                    'admin-trend-bar-orders'
+                );
+                renderTrendChart(
+                    revenueTrendChart,
+                    analytics.trendLabels,
+                    analytics.revenuePerDay,
+                    (value) => currency(value),
+                    'admin-trend-bar-revenue'
+                );
+                renderStatusChart(statusBreakdownChart, analytics.statusBreakdown);
+            }
+
+            function applyDashboardData(data) {
+                if (!data || typeof data !== 'object') return;
+
+                if (data.stats) {
+                    updateStats(data.stats);
+                }
+                if (data.dataSource) {
+                    updateDataSource(data.dataSource);
+                }
+
+                renderOrders(data.recentOrders || []);
+                if (Array.isArray(data.userDetails)) {
+                    renderUsers(data.userDetails);
+                    if (
+                        selectedUserId &&
+                        !data.userDetails.some((user) => String(user?._id || '') === selectedUserId)
+                    ) {
+                        selectedUserId = '';
+                        setInspectorVisibility('empty');
+                        setInspectorError('Selected user is no longer available in the directory.');
+                    }
+                }
+
+                renderLowStock(data.lowStockProducts || []);
+                renderActivity(data.recentLogs || []);
+                if (data.analytics && typeof data.analytics === 'object') {
+                    renderAnalytics(data.analytics);
+                }
+                updateLiveStamp(data.generatedAt || new Date());
+            }
+
+            async function refreshLive() {
+                try {
+                    const response = await fetch('/admin/dashboard/live', { cache: 'no-store' });
+                    if (!response.ok) return false;
+                    const data = await response.json();
+                    applyDashboardData(data);
+                    return true;
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            function stopPolling() {
+                if (pollingTimer) {
+                    clearInterval(pollingTimer);
+                    pollingTimer = null;
+                }
+            }
+
+            function startPolling() {
+                if (pollingTimer) return;
+                setLiveTransport('polling');
+                updateLiveStamp(new Date());
+                refreshLive();
+                pollingTimer = setInterval(() => {
+                    refreshLive();
+                }, 15000);
+            }
+
+            function disconnectStream() {
+                if (eventStream) {
+                    eventStream.close();
+                    eventStream = null;
+                }
+            }
+
+            function scheduleReconnect() {
+                if (reconnectTimer) return;
+                reconnectTimer = setTimeout(() => {
+                    reconnectTimer = null;
+                    connectStream();
+                }, 5000);
+            }
+
+            function connectStream() {
+                if (eventStream) return;
+                try {
+                    eventStream = new EventSource('/admin/dashboard/stream');
+                } catch (_) {
+                    startPolling();
+                    scheduleReconnect();
+                    return;
+                }
+
+                eventStream.addEventListener('open', () => {
+                    setLiveTransport('stream');
+                    stopPolling();
+                    updateLiveStamp(new Date());
+                });
+
+                eventStream.addEventListener('dashboard', (event) => {
+                    try {
+                        const payload = JSON.parse(event.data || '{}');
+                        setLiveTransport('stream');
+                        applyDashboardData(payload);
+                    } catch (_) {
+                        // Ignore invalid stream payloads.
+                    }
+                });
+
+                eventStream.addEventListener('error', () => {
+                    disconnectStream();
+                    startPolling();
+                    scheduleReconnect();
+                });
+            }
+
+            if (userDetailsBody) {
+                userDetailsBody.addEventListener('click', handleUserSelectionClick);
+            }
+            setInspectorError('');
+            setInspectorVisibility('empty');
+            renderUsers(initialUserDetails);
+            renderAnalytics(initialAnalytics);
+            updateDataSource(initialDataSource);
+            setLiveTransport('polling');
+            updateLiveStamp(new Date());
+            startPolling();
+            connectStream();
+
+            window.addEventListener('beforeunload', () => {
+                disconnectStream();
+                stopPolling();
+                if (reconnectTimer) {
+                    clearTimeout(reconnectTimer);
+                    reconnectTimer = null;
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
